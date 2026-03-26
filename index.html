@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>WE Assurance - Moustafa Professional Tool</title>
+    <style>
+        :root { --we-purple: #4A2558; --we-magenta: #FF0090; --terminal-green: #00ff41; }
+        body { background: #f0f2f5; font-family: 'Segoe UI', Arial; margin: 0; padding: 20px; }
+        .main-card { width: 1150px; margin: auto; background: #fff; border-top: 6px solid var(--we-purple); border-radius: 10px; box-shadow: 0 10px 30px rgba(0,0,0,0.1); overflow: hidden; }
+        .header { background: var(--we-purple); color: white; padding: 15px 25px; display: flex; justify-content: space-between; align-items: center; }
+        .panel { display: grid; grid-template-columns: 320px 1fr; gap: 20px; padding: 20px; background: #fafbfc; border-bottom: 1px solid #eee; }
+        .search-area { background: white; border: 1px solid #ddd; padding: 20px; border-radius: 8px; }
+        .btn-load { width: 100%; background: var(--we-purple); color: white; border: none; padding: 12px; margin-top: 10px; cursor: pointer; border-radius: 4px; font-weight: bold; }
+        .info-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+        .info-table th { background: #f8f9fa; border: 1px solid #dee2e6; padding: 12px; text-align: left; color: var(--we-purple); }
+        .info-table td { border: 1px solid #dee2e6; padding: 12px; font-weight: 600; }
+        .tools-grid { padding: 20px; }
+        .row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 12px; }
+        .btn-tool { background: white; border: 1.5px solid var(--we-purple); color: var(--we-purple); padding: 12px; font-size: 11px; font-weight: bold; text-transform: uppercase; cursor: pointer; border-radius: 4px; }
+        .btn-tool:hover { background: var(--we-purple); color: white; }
+        .terminal { margin: 0 20px 20px 20px; background: #121212; color: var(--terminal-green); padding: 20px; font-family: 'Consolas', monospace; border-radius: 8px; min-height: 250px; white-space: pre-wrap; font-size: 14px; border: 2px solid #333; }
+        
+        /* Modal Style */
+        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); z-index: 1000; }
+        .modal-content { background: white; width: 850px; margin: 50px auto; border-radius: 8px; overflow: hidden; box-shadow: 0 5px 25px rgba(0,0,0,0.5); }
+        .modal-header { background: var(--we-purple); color: white; padding: 15px; display: flex; justify-content: space-between; align-items: center; }
+        .log-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+        .log-table th { background: #f4f4f4; padding: 12px; border: 1px solid #ddd; text-align: left; color: #333; }
+        .log-table td { padding: 10px; border: 1px solid #ddd; }
+    </style>
+</head>
+<body>
+
+<div class="main-card">
+    <div class="header">
+        <span>WE ASSURANCE PORTAL - ADVANCED DIAGNOSTICS</span>
+        <span>Moustafa_W_E (Administrator)</span>
+    </div>
+
+    <div class="panel">
+        <div class="search-area">
+            <label style="font-size:12px; font-weight:bold; color:var(--we-purple)">Service Number</label>
+            <input type="text" id="phone_num" value="0227541234" style="width:100%; padding:8px; margin-top:5px;">
+            <button class="btn-load" onclick="fetchData()">Load Data / Refresh</button>
+        </div>
+        <table class="info-table">
+            <tr><th>NAS IP Address</th><td id="nas">--</td><th>Slot / Port</th><td id="port">--</td></tr>
+            <tr><th>Admin Status</th><td id="admin">--</td><th>Oper Status</th><td id="oper">--</td></tr>
+            <tr><th>Current Profile</th><td id="profile">--</td><th>Max Rate</th><td id="max">--</td></tr>
+        </table>
+    </div>
+
+    <div class="tools-grid">
+        <div class="row">
+            <button class="btn-tool" onclick="showLogs()">get advanced subscriber logs</button>
+            <button class="btn-tool" onclick="run('msan')">get msan status</button>
+            <button class="btn-tool" onclick="run('cpe')">get cpe status</button>
+            <button class="btn-tool" onclick="run('admin_details')">get administrative status</button>
+        </div>
+        <div class="row">
+            <button class="btn-tool" onclick="run('speed')">get configured speed</button>
+            <button class="btn-tool" onclick="run('cross')">get cross connection</button>
+            <button class="btn-tool" onclick="run('params')">get port parameters</button>
+            <button class="btn-tool" onclick="run('uptime')">get port up time</button>
+        </div>
+        <div class="row">
+            <button class="btn-tool" style="border-color:#d32f2f; color:#d32f2f;" onclick="adminOp('LOCK')">Lock Port</button>
+            <button class="btn-tool" style="border-color:#2e7d32; color:#2e7d32;" onclick="adminOp('UNLOCK')">Unlock Port</button>
+            <div style="display:flex; gap:5px;">
+                <select id="p_select" style="flex-grow:1; border:1.5px solid var(--we-purple); border-radius:4px;">
+                    <option value="30M">30M_VDSL</option>
+                    <option value="70M">70M_VDSL</option>
+                </select>
+                <button class="btn-tool" style="padding:0 10px" onclick="changeP()">Change</button>
+            </div>
+            <button class="btn-tool" style="background:var(--we-purple); color:white" onclick="run('sync')">get port sync rate</button>
+        </div>
+    </div>
+
+    <div class="terminal" id="out">Waiting for user action...</div>
+</div>
+
+<div id="logModal" class="modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <span>Subscriber Transaction Logs (Moustafa_W_E)</span>
+            <button onclick="closeLogs()" style="background:none; border:none; color:white; font-size:24px; cursor:pointer;">&times;</button>
+        </div>
+        <div style="padding:20px; max-height:450px; overflow-y:auto;">
+            <table class="log-table">
+                <thead>
+                    <tr><th>Agent</th><th>Action</th><th>Timestamp</th><th>Result</th></tr>
+                </thead>
+                <tbody id="logBody">
+                    </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<script>
+    // مصفوفة لتخزين كل حركة بتتعمل
+    let actionsHistory = [];
+
+    // دالة مساعدة لتسجيل أي حركة
+    function addLog(actionName, result) {
+        const entry = {
+            agent: "Moustafa_W_E",
+            action: actionName.toUpperCase(),
+            time: new Date().toLocaleTimeString(),
+            status: result
+        };
+        actionsHistory.unshift(entry); // يضيف الجديد فوق
+    }
+
+    function fetchData() {
+        document.getElementById('nas').innerText = "163.121.240.55";
+        document.getElementById('port').innerText = "0 / 7 / 12";
+        document.getElementById('admin').innerText = "Unlocked";
+        document.getElementById('oper').innerText = "Up";
+        document.getElementById('profile').innerText = "VDSL_30M_WE";
+        document.getElementById('max').innerText = "62500 Kbps";
+        
+        const msg = ">> DATA LOADED FOR 0227541234\n>> PORT STATE: ENABLED\n>> RADIUS: SESSION ACTIVE";
+        document.getElementById('out').innerText = msg;
+        addLog("Search / Refresh", "Data Loaded Successfully");
+    }
+
+    function run(type) {
+        const out = document.getElementById('out');
+        out.innerText = `>> Executing ${type.toUpperCase()}...`;
+        
+        setTimeout(() => {
+            let res = "";
+            switch(type) {
+                case 'speed': res = "Profile: VDSL_30M_WE\nConfigured Down: 30720 Kbps\nConfigured Up: 5120 Kbps"; break;
+                case 'cross': res = "Inner VLAN: 101 | Outer VLAN: 2450\nService: INTERNET DATA"; break;
+                case 'admin_details': res = "State: Unlocked\nHW Status: Normal\nNo Alarms."; break;
+                case 'params': res = "Max Rate: 62500 Kbps\nSNR Margin: 18.2 dB\nAttenuation: 12.4 dB"; break;
+                case 'sync': res = "Sync Status: SUCCESS\nActual: 30718 Kbps\nRelative Occ: 49.1%"; break;
+                case 'msan': res = "Node: CAI_NASR_CITY_04\nBoard: VDSH (Huawei)\nTemp: 34°C"; break;
+                case 'cpe': res = "Model: ZTE H188A\nWAN IP: 156.202.14.77\nPPP: Active"; break;
+                case 'uptime': res = "Uptime: 12 Days, 04 Hours\nLast Down: Power Cycle"; break;
+            }
+            out.innerText = `>> ${type.toUpperCase()} REPORT:\n----------------------------------------\n${res}`;
+            addLog("Get " + type, "Success");
+        }, 500);
+    }
+
+    function adminOp(act) {
+        const state = (act === 'LOCK') ? 'Locked' : 'Unlocked';
+        document.getElementById('admin').innerText = state;
+        document.getElementById('out').innerText = `>> ACTION: ${act} PORT\n>> SUCCESS: Status updated to ${state}.`;
+        addLog(act + " Port", "Status changed to " + state);
+    }
+
+    function changeP() {
+        const p = document.getElementById('p_select').value;
+        document.getElementById('profile').innerText = p + "_WE";
+        document.getElementById('out').innerText = `>> PROFILE UPDATE: ${p} Applied.\n>> SUCCESS: Synced.`;
+        addLog("Change Profile", "New Speed: " + p);
+    }
+
+    // عرض القائمة (Modal)
+    function showLogs() {
+        const body = document.getElementById('logBody');
+        if (actionsHistory.length === 0) {
+            body.innerHTML = '<tr><td colspan="4" style="text-align:center">No logs recorded yet.</td></tr>';
+        } else {
+            body.innerHTML = actionsHistory.map(h => `
+                <tr>
+                    <td>${h.agent}</td>
+                    <td style="font-weight:bold; color:var(--we-purple)">${h.action}</td>
+                    <td>${h.time}</td>
+                    <td style="color:green">${h.status}</td>
+                </tr>
+            `).join('');
+        }
+        document.getElementById('logModal').style.display = 'block';
+    }
+
+    function closeLogs() {
+        document.getElementById('logModal').style.display = 'none';
+    }
+</script>
+
+</body>
+</html>
